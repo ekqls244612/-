@@ -11,6 +11,21 @@ plt.rcParams["axes.unicode_minus"] = False
 df = pd.read_csv("data/전처리완료2.csv", encoding="utf-8-sig")
 df = df[df["구분"] == "정지"]
 
+df_all = pd.read_csv("data/전처리완료2.csv", encoding="utf-8-sig")
+
+for team in ["생산1팀", "생산2팀"]:
+    t = df_all[df_all["부서"] == team]
+    가동 = t["가동분"].sum()
+    정지 = t["정지분"].sum()
+    fig, ax = plt.subplots(figsize=(6, 5))
+    ax.pie([가동, 정지], labels=["가동시간", "비가동시간"],
+           colors=["tab:blue", "tab:orange"],
+           autopct="%.1f%%", pctdistance=0.7,
+           textprops={"fontsize": 13, "color": "black"})
+    ax.set_title(f"{team}", fontsize=20, fontweight="bold")
+    plt.tight_layout()
+    plt.show()
+
 dept = df.groupby("부서", as_index=False)["정지분"].sum().rename(columns={"정지분": "비가동시간"})
 
 plt.figure(figsize=(5, 5))
@@ -109,7 +124,7 @@ team1_pivot = team1_pivot.pivot_table(index="대분류", columns="중분류", va
 plt.figure(figsize=(10, 5))
 colors_1 = [color_map.get(col, "gray") for col in team1_pivot.columns]
 team1_pivot.plot(kind="bar", stacked=True, ax=plt.gca(), color=colors_1)
-plt.title("생산1팀 비가동 원인분석", fontsize=20, fontweight="bold")
+plt.title("생산1팀 비가동 원인 분석", fontsize=20, fontweight="bold")
 plt.xlabel("대분류", fontsize=13)
 plt.ylabel("비가동시간(분)", fontsize=13)
 plt.xticks(rotation=0, fontsize=13)
@@ -117,7 +132,7 @@ plt.yticks(fontsize=13)
 plt.legend(title="중분류", fontsize=11, title_fontsize=12)
 plt.ylim(0, 1000000)
 plt.tight_layout()
-plt.savefig("output/생산1팀_원인분석.png", dpi=150)
+plt.savefig("output/생산1팀_원인 분석.png", dpi=150)
 plt.show()
 
 # 생산2팀 원인분석
@@ -130,12 +145,31 @@ team2_pivot = team2_pivot.pivot_table(index="대분류", columns="중분류", va
 plt.figure(figsize=(10, 5))
 colors_2 = [color_map.get(col, "gray") for col in team2_pivot.columns]
 team2_pivot.plot(kind="bar", stacked=True, ax=plt.gca(), color=colors_2)
-plt.title("생산2팀 비가동 원인분석", fontsize=20, fontweight="bold")
+plt.title("생산2팀 비가동 원인 분석", fontsize=20, fontweight="bold")
 plt.xlabel("대분류", fontsize=13)
 plt.ylabel("비가동시간(분)", fontsize=13)
 plt.xticks(rotation=0, fontsize=13)
 plt.yticks(fontsize=13)
 plt.legend(title="중분류", fontsize=11, title_fontsize=12)
 plt.tight_layout()
-plt.savefig("output/생산2팀_원인분석.png", dpi=150)
+plt.savefig("output/생산2팀_원인 분석.png", dpi=150)
+plt.show()
+
+plt.figure(figsize=(18, 4))
+for team_name, color in [("생산1팀", "tab:blue"), ("생산2팀", "tab:green")]:
+    t = df[(df["부서"] == team_name) & (df["중분류"] == "계획정지")]
+    daily_plan = t.groupby(["작업일자", "요일"], as_index=False)["정지분"].sum()
+    daily_plan["작업일자"] = pd.to_datetime(daily_plan["작업일자"]).dt.strftime("%m-%d")
+    daily_plan["라벨"] = daily_plan.apply(lambda r: f"{int(r['작업일자'].split('-')[0])}/{int(r['작업일자'].split('-')[1])}({r['요일']})", axis=1)
+    daily_plan = daily_plan.sort_values("작업일자").reset_index(drop=True)
+    plt.plot(daily_plan["라벨"], daily_plan["정지분"], marker="o", color=color, label=team_name)
+
+plt.title("계획정지 추이", fontsize=20, fontweight="bold")
+plt.xlabel("날짜", fontsize=13)
+plt.ylabel("비가동시간(분)", fontsize=13)
+plt.xticks(daily_plan["라벨"], rotation=45, fontsize=11)
+plt.yticks(fontsize=13)
+plt.xlim(-0.5, len(daily_plan) - 0.5)
+plt.legend(fontsize=11)
+plt.tight_layout()
 plt.show()
